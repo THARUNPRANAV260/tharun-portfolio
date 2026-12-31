@@ -13,7 +13,7 @@
   const lerp=(a,b,t)=>a+(b-a)*t, smooth=t=>t*t*(3-2*t), fract=x=>x-Math.floor(x);
   const rand=(i,k=0)=>fract(Math.sin(i*78.125+k*32.749+13.16)*43758.545);
   let W=0,H=0,D=1, R=0, reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let raf=0,lastT=0, dirty=true, pointerX=.5,pointerY=.5,targetX=.5,targetY=.5, forced=null,busy=false,transitionReveal=false;
+  let raf=0,lastT=0, dirty=true, pointerX=.5,pointerY=.5,targetX=.5,targetY=.5, forced=null,sharedChapter=null,busy=false,transitionReveal=false;
   let initial=performance.now(), sceneTimes={}, titlePoints=null,glyphOrigins=null,activeWorldKey=null,dissolveStart=-1;
   const colors = {paper:['#0c1825','#304450'],portal:['#0a121e','#183245'],about:['#101b2a','#2e415d'],dna:['#101a2c','#33486a'],skeleton:['#0b182c','#34466d'],silver:['#101b2d','#3b4f6e'],green:['#101e32','#37536a'],cloud:['#182b39','#536b72']};
   const mobile=()=>W<900;
@@ -965,9 +965,9 @@
   function invalidateGeometry(){sectionGeometry=null;dirty=true;request()}
   if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(invalidateGeometry);for(const s of navSections)ro.observe(s);}
   function state(){
-    let y=scrollY+H*.46;
+    let y=scrollY+H*.50;
     const sections=sectionGeometry||(sectionGeometry=navSections.map(s=>({el:s, top:s.offsetTop, height:s.offsetHeight, name:s.id==='achievements'?'silver':s.dataset.world})));
-    let idx=sections.findIndex(s=>y>=s.top&&y<s.top+s.height); if(idx<0)idx=y<sections[0].top?0:sections.length-1;
+    let idx=sharedChapter?sections.findIndex(s=>s.el.id===sharedChapter):-1;if(idx<0)idx=sections.findIndex(s=>y>=s.top&&y<s.top+s.height); if(idx<0)idx=y<sections[0].top?0:sections.length-1;
     let s=sections[idx];if(forced)s={...s,name:forced};
     return {name:s.name,id:s.el.id,p:clamp((y-s.top)/Math.max(1,s.height))};
   }
@@ -990,11 +990,11 @@
       }else dissolveStart=-1;
       activeWorldKey=key;
     }
-    const blend=dissolveStart<0?1:clamp((ms-dissolveStart)/300);
+    const blend=dissolveStart<0?1:clamp((ms-dissolveStart)/380);
     if((s.name==='skeleton'||s.name==='about')&&!changed&&blend>=1&&!needsDraw&&!parallaxChanged&&!reduced&&performance.now()-sceneTimes[s.name]>(s.name==='skeleton'?1350:600))return;
     draw(ctx,s.name,t,s.p,s.id);
     if(blend<1){
-      const eased=smooth(blend),scale=1+.018*eased,w=canvas.width,h=canvas.height;ctx.setTransform(1,0,0,1,0,0);
+      const eased=smooth(blend),scale=1,w=canvas.width,h=canvas.height;ctx.setTransform(1,0,0,1,0,0);
       ctx.globalAlpha=1-eased;ctx.drawImage(B,(w-w*scale)*.5,(h-h*scale)*.5,w*scale,h*scale);ctx.globalAlpha=1;
     }else dissolveStart=-1;
     if(parallaxChanged)emitParallax();
@@ -1031,6 +1031,6 @@
       requestAnimationFrame(loop);
     })
   }
-  window.CinematicMotion={setReduced,transition,getParallaxState,replayOpening(){titlePoints=null;glyphOrigins=null;sceneTimes.paper=performance.now();dirty=true;request()},getOrbitState,setOrbitProgress(sceneId,p){if(p==null){if(!orbitOverrides.has(sceneId))return;orbitOverrides.delete(sceneId)}else{const q=clamp(p),previous=orbitOverrides.get(sceneId);if(previous!=null&&Math.abs(previous-q)<.00035)return;orbitOverrides.set(sceneId,q)}dirty=true;request()},setScene(name){const next=name||null;if(forced===next)return;forced=next;dirty=true;request()},get reduced(){return reduced}};
+  window.CinematicMotion={setReduced,transition,getParallaxState,replayOpening(){titlePoints=null;glyphOrigins=null;sceneTimes.paper=performance.now();dirty=true;request()},getOrbitState,setActiveChapter(id){if(sharedChapter===id)return;sharedChapter=id||null;targetX=targetY=.5;dirty=true;request()},setOrbitProgress(sceneId,p){if(p==null){if(!orbitOverrides.has(sceneId))return;orbitOverrides.delete(sceneId)}else{const q=clamp(p),previous=orbitOverrides.get(sceneId);if(previous!=null&&Math.abs(previous-q)<.00035)return;orbitOverrides.set(sceneId,q)}dirty=true;request()},setScene(name){const next=name||null;if(forced===next)return;forced=next;dirty=true;request()},get reduced(){return reduced}};
   size();
 })();
