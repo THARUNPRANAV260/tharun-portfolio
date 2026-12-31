@@ -474,3 +474,12 @@ header nav::-webkit-scrollbar{display:none}
   html:not(.motion-off) .spatial .item.project-panel{min-height:155px;aspect-ratio:1.8}
   .spatial .certificate-scan .cert-thumb{height:108px!important}
 }
+
+/* V21: finish the detail slide's visual exit before closing the dialog.
+   Only transform and opacity animate, so this adds no canvas redraw. */
+.detail-exit .detail-shell{animation:v21DetailExit .32s cubic-bezier(.25,.55,.35,1) both;will-change:transform,opacity;pointer-events:none}
+.detail-exit::backdrop{animation:v21BackdropExit .32s cubic-bezier(.25,.55,.35,1) both}
+@keyframes v21DetailExit{from{opacity:1;transform:translate3d(0,0,0) scale(1)}to{opacity:0;transform:translate3d(0,16px,0) scale(.985)}}
+@keyframes v21BackdropExit{to{opacity:0}}
+.motion-off .detail-exit .detail-shell,.motion-off .detail-exit::backdrop{animation:none!important}
+@media(prefers-reduced-motion:reduce){.detail-exit .detail-shell,.detail-exit::backdrop{animation:none!important}}

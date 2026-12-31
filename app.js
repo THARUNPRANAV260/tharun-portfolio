@@ -346,11 +346,18 @@ async function openProject(i){
 }
 function closeProject(){
  if(!detail.open)return;
- if(busy){detail.close();busy=false;return;}
- busy=true;detailScrollArmed=false;detail.classList.add("detail-exit");
- // Exit the modal immediately after a short composited fade. No awaited
- // reverse animation can block navigation or leave the dialog open.
- setTimeout(()=>{if(detail.open)detail.close();detail.classList.remove("detail-exit");busy=false;},reduced?0:155);
+ if(busy||detail.classList.contains("detail-exit"))return;
+ busy=true;detailScrollArmed=false;
+ const finish=()=>{if(detail.open)detail.close();detail.classList.remove("detail-exit","detail-enter");busy=false;wakeOrbit();};
+ if(reduced){finish();return;}
+ detail.classList.remove("detail-enter");detail.classList.add("detail-exit");
+ // Exit before closing, with a composited fade and slight drift. The
+ // animationend handler has a bounded fallback; repeated clicks cannot
+ // interrupt the handoff or abruptly reveal the previous chapter.
+ const shell=detail.querySelector(".detail-shell");let finished=false,timeout;
+ const complete=()=>{if(finished)return;finished=true;clearTimeout(timeout);shell?.removeEventListener("animationend",onEnd);finish();};
+ const onEnd=e=>{if(e.target===shell&&e.animationName==="v21DetailExit")complete();};
+ shell?.addEventListener("animationend",onEnd);timeout=setTimeout(complete,400);
 }
 $("close").onclick=closeProject;
 detail.addEventListener("close",()=>{document.body.style.overflow="";returnFocus?.focus({preventScroll:true})});
