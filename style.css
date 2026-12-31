@@ -408,3 +408,69 @@ html,body,.gallery{overflow-anchor:none}
 #credential-preview h2{font-size:clamp(18px,3vw,26px);line-height:1.2;letter-spacing:-.02em;margin:0}
 #credential-preview .preview-close{background:#d9e6f8;color:#182b3e;border:0;border-radius:50%;width:32px;height:32px;flex-shrink:0;font-size:21px}
 #credential-preview img{display:block;width:100%;max-height:72vh;object-fit:contain;border-radius:4px;user-select:none;-webkit-user-drag:none}
+
+/* V20 responsive/performance pass: keep the atmospheric theme while
+   avoiding needless compositor layers on inactive cards and narrow screens. */
+.spatial:not(.active-world) .item{will-change:auto!important}
+.spatial.active-world .item{will-change:auto}
+.spatial.active-world .item.front{will-change:transform,opacity}
+.spatial .item,.spatial .item.front{contain:layout style}
+.project-panel .panel-art .liquid-lens{filter:none!important}
+.spatial .section-top h2{filter:none}
+.project-panel .panel-art img,.portrait img{max-width:100%}
+header nav{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+header nav::-webkit-scrollbar{display:none}
+.return-tunnel{height:24svh}
+@media(max-width:899px){
+  header{padding:10px 12px;background:linear-gradient(180deg,#14263bf2,#14263bc4)}
+  header nav{display:flex;justify-content:flex-start;gap:4px;flex-wrap:nowrap;padding:0;width:100%}
+  header nav a{font-size:12px;white-space:nowrap;flex:0 0 auto;padding:11px 8px}
+  .scene{padding:88px clamp(16px,4vw,28px) 80px}
+  .about-grid{display:grid;grid-template-columns:1fr;gap:22px}
+  .about-grid .portrait{height:clamp(290px,43svh,510px);min-height:0}
+  .about h2,.collection h2,.contact h2{font-size:clamp(2.85rem,8vw,5rem)}
+  html:not(.motion-off) .spatial .chapter{display:block;position:sticky;top:78px;height:auto;min-height:calc(100svh - 155px)}
+  html:not(.motion-off) .spatial .gallery{height:clamp(260px,54svh,460px);width:100%;margin:0}
+  .spatial .section-top{max-width:100%;transform:none}
+  .spatial .section-top p{max-width:100%;font-size:14px;line-height:1.45}
+  .spatial .section-top h2{font-size:clamp(2.6rem,7vw,4.2rem);line-height:.95;margin:5px 0 8px}
+  .spatial .section-top .eyebrow{margin-bottom:7px}
+  html:not(.motion-off) .spatial .item{width:min(82vw,400px);max-width:100%;min-height:150px}
+  html:not(.motion-off) .spatial .item.project-panel{width:min(86vw,460px);min-height:175px;aspect-ratio:1.72}
+  html:not(.motion-off) .spatial.active-world .gallery-controls{left:3vw!important;right:3vw!important;bottom:max(12px,env(safe-area-inset-bottom))!important}
+  .spatial .item small{font-size:10px}
+  .spatial .item h3{font-size:clamp(20px,5vw,31px)}
+  .spatial .item p{font-size:13px}
+  .spatial .item.certificate-scan .cert-thumb{height:clamp(108px,20svh,190px)}
+  .gallery-controls .manual-tour,.gallery-controls .auto-tour-toggle{min-width:38px;width:38px;height:38px}
+  .gallery-controls .view-all-certs{min-height:36px}
+  .detail-hero{display:flex;flex-direction:column;gap:16px;align-items:stretch}
+  .detail-shell{padding:22px clamp(16px,4vw,32px) 80px}
+  .detail-hero h2{font-size:clamp(2.4rem,8vw,4.2rem)}
+  .detail-blocks{grid-template-columns:1fr}
+  .contact-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .contact-grid a{min-width:0;overflow-wrap:anywhere}
+  #credential-dialog,#credential-preview{max-height:88svh;padding:12px}
+  .credential-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+  .portrait .portrait-orbit{box-shadow:0 0 30px #b5d5df30}
+  .spatial .item,.spatial .item.front,.spatial .item.project-panel.front{box-shadow:0 10px 28px #020b177d!important}
+}
+@media(max-width:420px){
+  header nav a{font-size:11px;padding-inline:7px}
+  .scene{padding-inline:16px}
+  .opening h1{font-size:clamp(3.05rem,14.7vw,4rem)}
+  .opening h1 span{font-size:.70em;letter-spacing:-.065em}
+  .section-top p{font-size:12px!important}
+  .contact-grid{grid-template-columns:1fr;gap:8px}
+  .contact-grid a{padding:14px 16px}
+  .gallery-controls{gap:5px}
+  .gallery-controls .counter{padding:8px 5px}
+  .gallery-controls .counter::after{content:none}
+}
+@media(max-height:650px) and (max-width:899px){
+  .spatial .section-top h2{font-size:2.6rem}
+  .spatial .section-top p{font-size:12px;line-height:1.3}
+  html:not(.motion-off) .spatial .gallery{height:300px}
+  html:not(.motion-off) .spatial .item.project-panel{min-height:155px;aspect-ratio:1.8}
+  .spatial .certificate-scan .cert-thumb{height:108px!important}
+}

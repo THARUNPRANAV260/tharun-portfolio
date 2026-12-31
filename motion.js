@@ -16,7 +16,7 @@
   let raf=0,lastT=0, dirty=true, pointerX=.5,pointerY=.5,targetX=.5,targetY=.5, forced=null,busy=false,transitionReveal=false;
   let initial=performance.now(), sceneTimes={}, titlePoints=null,glyphOrigins=null,activeWorldKey=null,dissolveStart=-1;
   const colors = {paper:['#0c1825','#304450'],portal:['#0a121e','#183245'],about:['#101b2a','#2e415d'],dna:['#101a2c','#33486a'],skeleton:['#0b182c','#34466d'],silver:['#101b2d','#3b4f6e'],green:['#101e32','#37536a'],cloud:['#182b39','#536b72']};
-  const mobile=()=>W<720;
+  const mobile=()=>W<900;
   // A shared, damped camera transform. Geometry and DOM orbit anchors use
   // exactly these same coordinates (no separate parallax approximations).
   const px=()=>reduced?0:pointerX-.5,py=()=>reduced?0:pointerY-.5;
@@ -31,8 +31,10 @@
   function resetPointer(){targetX=targetY=.5;dirty=true;request()}
   function size(){
     W=innerWidth; H=innerHeight; R=Math.min(W,H);
-    const modest=mobile()||(typeof navigator!=='undefined'&&navigator.hardwareConcurrency>0&&navigator.hardwareConcurrency<=4);
-    D=Math.min(devicePixelRatio||1,modest?1.25:1.5,Math.sqrt((modest?1.15e6:2e6)/Math.max(1,W*H)));
+    const modest=W<900||(typeof navigator!=='undefined'&&navigator.hardwareConcurrency>0&&navigator.hardwareConcurrency<=4);
+    // The background is decorative, independent of crisp DOM text. A
+    // strict pixel budget avoids multiplying fill-rate on Retina/4K.
+    D=Math.min(devicePixelRatio||1,modest?1:1.35,Math.sqrt((modest?7e5:1.6e6)/Math.max(1,W*H)));
     for(const d of [canvas,B]) {d.width=Math.round(W*D); d.height=Math.round(H*D);}
     titlePoints=null;glyphOrigins=null;activeWorldKey=null;dissolveStart=-1;dirty=true;
     request();
@@ -958,7 +960,7 @@
     let veil=g.createLinearGradient(0,0,0,H);veil.addColorStop(0,'#14253435');veil.addColorStop(.4,'#101d292a');veil.addColorStop(1,'#0c192995');g.fillStyle=veil;g.fillRect(0,0,W,H);
   }
   const renders={paper,portal,about,dna,skeleton,silver,green,cloud};
-  function draw(g,name,t,p,id){reset(g);bg(g,name,t);if(name==='paper')paper(g,t,p,Math.max(0,(performance.now()-(sceneTimes[name]||initial))/1000));else if(name==='dna'||name==='skeleton'||name==='silver'||name==='green')renders[name](g,t,p,id||undefined);else (renders[name]||about)(g,t,p);}
+  function draw(g,name,t,p,id){reset(g);if(name!=='cloud'&&name!=='portal')bg(g,name,t);if(name==='paper')paper(g,t,p,Math.max(0,(performance.now()-(sceneTimes[name]||initial))/1000));else if(name==='dna'||name==='skeleton'||name==='silver'||name==='green')renders[name](g,t,p,id||undefined);else (renders[name]||about)(g,t,p);}
   let sectionGeometry=null;
   function invalidateGeometry(){sectionGeometry=null;dirty=true;request()}
   if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(invalidateGeometry);for(const s of navSections)ro.observe(s);}
@@ -972,8 +974,8 @@
   function frame(ms){
     raf=0;
     if(document.hidden)return;
-    if((busy&&!transitionReveal)||document.querySelector('dialog[open]')){if(!reduced)request();return}
-    const s=state(),light=s.name==='paper'||s.name==='portal'||s.name==='about',modest=mobile()||(typeof navigator!=='undefined'&&navigator.hardwareConcurrency>0&&navigator.hardwareConcurrency<=4),interval=light&&!modest?15:23;
+    if((busy&&!transitionReveal)||document.querySelector('dialog[open]'))return;
+    const s=state(),light=s.name==='paper'||s.name==='portal'||s.name==='about',modest=W<900||(typeof navigator!=='undefined'&&navigator.hardwareConcurrency>0&&navigator.hardwareConcurrency<=4),interval=light&&!modest?15:modest?31:24;
     if(!reduced&&ms-lastT<interval){request();return;}
     if(reduced&&!dirty)return;
     const needsDraw=dirty;dirty=false;if(busy)transitionReveal=false;const dt=lastT?ms-lastT:25;lastT=ms;const parallaxChanged=dampPointer(dt);
@@ -989,14 +991,16 @@
       activeWorldKey=key;
     }
     const blend=dissolveStart<0?1:clamp((ms-dissolveStart)/300);
-    if(s.name==='skeleton'&&!changed&&blend>=1&&!needsDraw&&!parallaxChanged&&!reduced&&performance.now()-sceneTimes.skeleton>1350){request();return;}
+    if((s.name==='skeleton'||s.name==='about')&&!changed&&blend>=1&&!needsDraw&&!parallaxChanged&&!reduced&&performance.now()-sceneTimes[s.name]>(s.name==='skeleton'?1350:600))return;
     draw(ctx,s.name,t,s.p,s.id);
     if(blend<1){
       const eased=smooth(blend),scale=1+.018*eased,w=canvas.width,h=canvas.height;ctx.setTransform(1,0,0,1,0,0);
       ctx.globalAlpha=1-eased;ctx.drawImage(B,(w-w*scale)*.5,(h-h*scale)*.5,w*scale,h*scale);ctx.globalAlpha=1;
     }else dissolveStart=-1;
     if(parallaxChanged)emitParallax();
-    if(!reduced)request();
+    const pointerMoving=Math.abs(pointerX-targetX)+Math.abs(pointerY-targetY)>.001;
+    const settledStatic=(s.name==='skeleton'||s.name==='about')&&blend>=1&&performance.now()-sceneTimes[s.name]>(s.name==='skeleton'?1350:600)&&!pointerMoving;
+    if(!reduced&&!settledStatic)request();
   }
   function request(){if(!raf&&!document.hidden)raf=requestAnimationFrame(frame)}
   function onScroll(){dirty=true;request()}
@@ -1027,6 +1031,6 @@
       requestAnimationFrame(loop);
     })
   }
-  window.CinematicMotion={setReduced,transition,getParallaxState,replayOpening(){titlePoints=null;glyphOrigins=null;sceneTimes.paper=performance.now();dirty=true;request()},getOrbitState,setOrbitProgress(sceneId,p){if(p==null)orbitOverrides.delete(sceneId);else orbitOverrides.set(sceneId,clamp(p));dirty=true;request()},setScene(name){forced=name||null;dirty=true;request()},get reduced(){return reduced}};
+  window.CinematicMotion={setReduced,transition,getParallaxState,replayOpening(){titlePoints=null;glyphOrigins=null;sceneTimes.paper=performance.now();dirty=true;request()},getOrbitState,setOrbitProgress(sceneId,p){if(p==null){if(!orbitOverrides.has(sceneId))return;orbitOverrides.delete(sceneId)}else{const q=clamp(p),previous=orbitOverrides.get(sceneId);if(previous!=null&&Math.abs(previous-q)<.00035)return;orbitOverrides.set(sceneId,q)}dirty=true;request()},setScene(name){const next=name||null;if(forced===next)return;forced=next;dirty=true;request()},get reduced(){return reduced}};
   size();
 })();
