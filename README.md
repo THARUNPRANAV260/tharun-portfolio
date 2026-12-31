@@ -6,7 +6,7 @@ A responsive cinematic developer portfolio, including interactive chapters, auto
 Serve this folder with any static web server, e.g. `python -m http.server 8000`, then open http://localhost:8000.
 
 ## Deployment
-This source repository is private. The separately hosted public portfolio is available at https://tharun-digital-odyssey-v5.e-d-i-t-h-3191.chatgpt.site/ . No server or API key is required.
+This portfolio is built as a static website for GitHub Pages. Configure Pages to deploy from the main branch (root). No server or API key is required.
 
 ## Portfolio evidence and images
 The certificate artwork uses redacted 720px previews only; QR and personal verification numbers are masked for privacy. StockOps uses a supplied demo screenshot. Context photographs, not product screenshots:
