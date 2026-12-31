@@ -500,7 +500,11 @@ function sync(){scrollTick=false;const currentY=scrollY+innerHeight*.50;const bo
   if(!reduced&&groups[activeScene]&&s.id===activeScene){const group=groups[activeScene],span=Math.max(1,entry.height-innerHeight),position=clamp01((scrollY-entry.top+Math.min(90,innerHeight*.1))/span);
     if(isSpatial(activeScene)){if(Math.abs(scrollY-previousY)>2&&performance.now()>(group.manualLockUntil||0)){group.manualProgress=null;group.requestedFront=null;group.tween=null;group.autoDue=performance.now()+(group.justActivated?1300:dwellTimes[activeScene]);}const anchors=window.CinematicMotion.getOrbitState(activeScene,group.items.length,0).anchors;const startPhase=credentialGroup(activeScene)?0:anchors[0].frontProgress;group.targetProgress=group.manualProgress??(startPhase+position);}else{const index=Math.min(group.items.length-1,Math.round(position*(group.items.length-1)));if(group.scrollIndex!==index){group.scrollIndex=index;shift(activeScene,0,index)}}}
   previousY=scrollY;if(oldScene!==activeScene||!nav.some(a=>a.classList.contains("active")))nav.forEach(a=>{const active=a.hash==="#"+activeScene;a.classList.toggle("active",active);if(active)a.setAttribute("aria-current","location");else a.removeAttribute("aria-current")});const max=bounds.max;$("progressBar").style.transform=`scaleX(${max>0?scrollY/max:0})`;wakeOrbit();
-  if(s.classList.contains("return-tunnel")&&scrollY>=max-12&&performance.now()-closedAt>1200&&!returnLock){closedAt=performance.now();returnHome();}
+  // The shortened final runway is less than half the viewport on mobile and desktop.
+  // Its centre may never become the active world, even at the real bottom.
+  // Trigger from the actual end of the document while Thanks is active.
+  const endMax=Math.max(0,document.documentElement.scrollHeight-innerHeight);
+  if(activeScene==="thanks"&&endMax>0&&scrollY>=endMax-12&&!returnLock&&!busy&&!document.querySelector("dialog[open]")&&performance.now()-closedAt>850){closedAt=performance.now();returnHome();}
 }
 let lastFrameTime=0,orbitRaf=0;
 function wakeOrbit(){if(!orbitRaf&&!document.hidden&&!reduced&&spatialNames.has(activeScene))orbitRaf=requestAnimationFrame(orbitFrame);}
@@ -541,6 +545,7 @@ nav.forEach(a=>a.addEventListener("click",e=>{const target=document.querySelecto
 let returnLock=false;
 function returnHome(){if(returnLock||busy)return;returnLock=true;transition(()=>{window.scrollTo({top:0,behavior:"instant"});history.replaceState(null,"",location.pathname+location.search+"#home");window.CinematicMotion?.replayOpening?.();const home=$("home");home.classList.remove("replay-opening");void home.offsetWidth;home.classList.add("replay-opening");setTimeout(()=>home.classList.remove("replay-opening"),5100);sync();home.querySelector("h1").setAttribute("tabindex","-1");home.querySelector("h1").focus({preventScroll:true});setTimeout(()=>returnLock=false,700)});}
 sync();wakeOrbit();
+addEventListener("wheel",e=>{if(e.deltaY>0&&activeScene==="thanks"&&!returnLock&&!busy&&scrollY>=document.documentElement.scrollHeight-innerHeight-12){returnHome()}},{passive:true});
 const emailDialog=$("email-dialog"),emailLink=$("contactEmail"),copyEmail=$("copyEmail");
 emailLink?.addEventListener("click",e=>{if(!emailDialog?.showModal)return;e.preventDefault();emailDialog.showModal();copyEmail.textContent="Copy email";});
 emailDialog?.querySelector(".email-close")?.addEventListener("click",()=>emailDialog.close());
