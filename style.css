@@ -483,3 +483,13 @@ header nav::-webkit-scrollbar{display:none}
 @keyframes v21BackdropExit{to{opacity:0}}
 .motion-off .detail-exit .detail-shell,.motion-off .detail-exit::backdrop{animation:none!important}
 @media(prefers-reduced-motion:reduce){.detail-exit .detail-shell,.detail-exit::backdrop{animation:none!important}}
+
+/* V22: the entire fullscreen detail returns to its gallery card. 680ms
+   of composited motion exposes the previous scene without a sudden cut. */
+#detail.detail-exit{overflow:hidden;transform-origin:top left;will-change:transform,opacity;pointer-events:none}
+#detail.detail-exit .detail-shell{animation:none!important;opacity:1;transform:none}
+#detail.detail-exit::backdrop{animation:v22BackdropExit .68s ease-out both}
+#detail.detail-exit-fallback{animation:v22DialogExit .68s ease-out both;transform-origin:center}
+@keyframes v22BackdropExit{from{opacity:1}to{opacity:0}}
+@keyframes v22DialogExit{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(.6)}}
+.motion-off #detail.detail-exit,.motion-off #detail.detail-exit::backdrop{animation:none!important}
